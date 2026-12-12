@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { authService } from "../services/authService.js";
-import { handleError } from "../utils/handleError.js";
+import { handleError } from "@lucasmcfidelis/events-catalog-common";
 import { LoginUser } from "../interfaces/loginUserInterface.js";
 
 export async function loginUserRoute(
