@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { authService } from "../services/authService.js";
-import { handleError } from "@lucasmcfidelis/events-catalog-common";
+import { getMockScenario, handleError } from "@lucasmcfidelis/events-catalog-common";
 import { LoginUser } from "../interfaces/loginUserInterface.js";
 
 export async function loginUserRoute(
@@ -8,14 +8,7 @@ export async function loginUserRoute(
   reply: FastifyReply
 ) {
   try {
-    const scenarioHeader = request.headers["x-mock-scenario"];
-
-    const scenario =
-      process.env.MOCK_USER === "true" && typeof scenarioHeader === "string"
-        ? scenarioHeader
-        : undefined;
-
-    const userData = await authService.loginUser(request.body, scenario);
+    const userData = await authService.loginUser(request.body, getMockScenario(request, "user"));
 
     // Gerar o token JWT com base nos dados do usuário retornados
     const userToken = request.server.generateToken({

@@ -2,7 +2,7 @@ import axios from "axios";
 import { LoginUser } from "../interfaces/loginUserInterface.js";
 import { FastifyInstance } from "fastify";
 import { schemaUserLogin } from "../schemas/schemaUserLogin.js";
-import { handleAxiosError, resolveServiceUrl } from "@lucasmcfidelis/events-catalog-common";
+import { buildServiceHeaders, handleAxiosError, resolveServiceUrl } from "@lucasmcfidelis/events-catalog-common";
 
 async function loginUser(data: LoginUser, scenario?: string) {
   await schemaUserLogin.validateAsync(data);
@@ -18,13 +18,7 @@ async function loginUser(data: LoginUser, scenario?: string) {
         userEmail,
         passwordProvided,
       },
-      scenario
-        ? {
-            headers: {
-              "x-mock-scenario": scenario,
-            },
-          }
-        : {}
+      { headers: buildServiceHeaders({ scenario }) }
     );
   } catch (error) {
     handleAxiosError(error);

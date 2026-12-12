@@ -19,7 +19,7 @@ Três repositórios sustentam essa estratégia:
 | [`collectionTestApiAuthService`](https://github.com/LucasMCFidelis/collectionTestApiAuthService) | Collection Postman com os casos de teste de login e validação de token. |
 | [`collectionTestApiUserService`](https://github.com/LucasMCFidelis/collectionTestApiUserService) | Mappings do WireMock que simulam o UserService por cenário. |
 
-O modo mock só é ativado com `MOCK_USER="true"` + header `x-mock-scenario` na requisição — fora disso, o header é ignorado e a chamada vai para a URL real. Ou seja, não há risco de mock "vazar" para produção.
+O modo mock só é ativado com `ACTIVE_MOCK="true"` + header `x-mock-scenario` na requisição — fora disso, o header é ignorado e a chamada vai para a URL real. Ou seja, não há risco de mock "vazar" para produção.
 
 ---
 
@@ -32,7 +32,7 @@ Toda a orquestração dos testes foi movida para o [`docker-compose.yml`](docker
 1. Checkout do AuthService (este repo).
 2. Gera um `JWT_SECRET` novo a cada execução (`openssl rand -hex 32`) e exporta como variável de ambiente.
 3. Sobe o ambiente de teste com `docker compose --profile test up -d --build`, que builda e orquestra três serviços:
-   - **`app-test`**: a imagem real do AuthService (mesmo `Dockerfile` de produção, estágio `prod`), rodando com `START_SCRIPT=start:dev` e `MOCK_USER=true`.
+   - **`app-test`**: a imagem real do AuthService (mesmo `Dockerfile` de produção, estágio `prod`), rodando com `START_SCRIPT=start:dev` e `ACTIVE_MOCK=true`.
    - **`user-service-mock`**: builda a imagem de mock direto do repositório [`collectionTestApiUserService`](https://github.com/LucasMCFidelis/collectionTestApiUserService) (via `docker/mock.Dockerfile` no contexto do repo), publicando-se na rede como `user-service`.
    - **`tests`**: builda a imagem de execução do Newman direto do repositório [`collectionTestApiAuthService`](https://github.com/LucasMCFidelis/collectionTestApiAuthService) (via `docker/tests-runner.Dockerfile`), rodando a collection contra o `app-test` assim que ele fica *healthy* (`healthcheck` na porta `8080`).
 4. Ao final, para e remove os containers/volumes (`docker compose --profile test down -v`).
@@ -48,7 +48,7 @@ docker compose --profile test up --build --exit-code-from tests
 ┌────────────────────────┐   x-mock-scenario   ┌─────────────────────────┐
 │  tests (Newman)        │ ───────────────────>│  app-test               │
 │  build: repo           │                     │  (AuthService real)     │
-│  collectionTestApi-    │ <────────────────── │  MOCK_USER=true         │
+│  collectionTestApi-    │ <────────────────── │  ACTIVE_MOCK=true       │
 │  AuthService           │  200/400/401/404    │  START_SCRIPT=start:dev │
 │  depends_on: app-test  │      + JWT          └────────────┬────────────┘
 │  (service_healthy)     │                                  │
@@ -111,7 +111,7 @@ USER_SERVICE_URL_DEV=http://localhost:8081
 USER_SERVICE_URL_PROD=
  
 # Testes / mock
-MOCK_USER=true
+ACTIVE_MOCK=true
  
 # Caminho para os repositórios de teste (opcional — só para usar versões locais em vez de puxar do GitHub)
 USER_MOCK_GIT=../collectionTestApiUserService
@@ -127,7 +127,7 @@ O que é opcional:
  
 - **`PORT`** / **`HOST`**: usados só se você rodar o serviço fora do Docker (`npm run dev`); para o fluxo com `docker compose --profile test`, a porta exposta é a definida no `docker-compose.yml` (`8082:8080`).
 - **`USER_SERVICE_URL_PROD`**: só necessária em produção.
-- **`MOCK_USER`**: controla se o header `x-mock-scenario` é repassado ao UserService; mantenha `true` para os testes locais.
+- **`ACTIVE_MOCK`**: controla se o header `x-mock-scenario` é repassado ao UserService; mantenha `true` para os testes locais.
 - **`USER_MOCK_GIT`** / **`API_TESTS_GIT`**: só precisam ser definidas se você quiser buildar os serviços `user-service-mock`/`tests` a partir de uma pasta local em vez do repositório no GitHub (veja o passo 3).
 
 ### 3. Suba o ambiente de teste
@@ -138,7 +138,7 @@ docker compose --profile test up --build --exit-code-from tests
  
 Esse é o **mesmo comando usado na CI**. Ele builda e sobe, na ordem certa:
  
-- **`app-test`**: o AuthService real (imagem de produção, `START_SCRIPT=start:dev`, `MOCK_USER=true`), aguardando ficar *healthy*.
+- **`app-test`**: o AuthService real (imagem de produção, `START_SCRIPT=start:dev`, `ACTIVE_MOCK=true`), aguardando ficar *healthy*.
 - **`user-service-mock`**: buildado direto do repositório [`collectionTestApiUserService`](https://github.com/LucasMCFidelis/collectionTestApiUserService) (`docker/mock.Dockerfile`), exposto na rede interna como `user-service` — os *mappings* de cada cenário (`SUCCESS_VALIDATE_USER`, `SUCCESS_VALIDATE_ADMIN`, credenciais inválidas, usuário não encontrado, etc.) ficam nesse repositório e são acionados pelo header `X-Mock-Scenario`.
 - **`tests`**: buildado direto do repositório [`collectionTestApiAuthService`](https://github.com/LucasMCFidelis/collectionTestApiAuthService) (`docker/tests-runner.Dockerfile`), executando a collection com Newman contra o `app-test` assim que ele estiver saudável.
 `--exit-code-from tests` faz o comando terminar com o código de saída do container `tests`, refletindo o resultado da collection (útil para checar sucesso/falha localmente).
@@ -172,4 +172,4 @@ Detalhes de cada cenário de teste (login e validação de token) estão documen
 | `JWT_SECRET` | ✔️ | Segredo para assinar/verificar tokens JWT. |
 | `NODE_ENV` | ✔️ | Define o sufixo de URL usado (`_DEV`/`_PROD`). |
 | `USER_SERVICE_URL_DEV` | ✔️ (em CI e em dev com mock) | Aponta para o WireMock em testes. |
-| `MOCK_USER` | opcional | `"true"` habilita o repasse do `x-mock-scenario` (só usado em teste/CI/dev com mock). |
+| `ACTIVE_MOCK` | opcional | `"true"` habilita o repasse do `x-mock-scenario` (só usado em teste/CI/dev com mock). |

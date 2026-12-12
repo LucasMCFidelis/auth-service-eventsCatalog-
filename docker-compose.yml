@@ -23,7 +23,7 @@ services:
     environment:
       <<: *app-env
       # Hoje a CI roda com NODE_ENV=development (o app escolhe *_DEV por causa disso).
-      MOCK_USER: "true"
+      ACTIVE_MOCK: "true"
       START_SCRIPT: "start:dev"
     ports: ["8082:8080"]
     healthcheck:
