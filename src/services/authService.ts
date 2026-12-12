@@ -2,8 +2,7 @@ import axios from "axios";
 import { LoginUser } from "../interfaces/loginUserInterface.js";
 import { FastifyInstance } from "fastify";
 import { schemaUserLogin } from "../schemas/schemaUserLogin.js";
-import { handleAxiosError } from "../utils/handleAxiosError.js";
-import { resolveServiceUrl } from "../utils/resolveServiceUrl.js";
+import { handleAxiosError, resolveServiceUrl } from "@lucasmcfidelis/events-catalog-common";
 
 async function loginUser(data: LoginUser, scenario?: string) {
   await schemaUserLogin.validateAsync(data);
